@@ -1,0 +1,120 @@
+-- Omid Gay Hub – Test12
+
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local hrp = character:WaitForChild("HumanoidRootPart")
+local playerGui = player:WaitForChild("PlayerGui")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+-- Anti-Kick
+if not getconnections then getconnections = function() return {} end end
+for _, con in pairs(getconnections(player.Idled)) do con:Disable() end
+
+-- GUI
+local screenGui = Instance.new("ScreenGui", playerGui)
+screenGui.Name = "OmidGayHub"
+
+local mainFrame = Instance.new("Frame", screenGui)
+mainFrame.Size = UDim2.new(0, 300, 0, 350)
+mainFrame.Position = UDim2.new(0.5, -150, 0.5, -175)
+mainFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.BorderSizePixel = 0
+
+local title = Instance.new("TextLabel", mainFrame)
+title.Size = UDim2.new(1,0,0,30)
+title.BackgroundColor3 = Color3.fromRGB(25,25,25)
+title.TextColor3 = Color3.fromRGB(255,255,255)
+title.Text = "Omid Gay Hub"
+title.Font = Enum.Font.SourceSansBold
+title.TextSize = 22
+
+-- Utility to create buttons
+local function createButton(name, posY, color)
+    local btn = Instance.new("TextButton", mainFrame)
+    btn.Size = UDim2.new(0.8,0,0,40)
+    btn.Position = UDim2.new(0.1,0,posY,0)
+    btn.BackgroundColor3 = color
+    btn.TextColor3 = Color3.fromRGB(255,255,255)
+    btn.Text = name
+    btn.Font = Enum.Font.SourceSansBold
+    btn.TextSize = 18
+    return btn
+end
+
+-- Buttons
+local taserBtn = createButton("Self-Tase Steal", 0.1, Color3.fromRGB(100,100,255))
+local tpForwardBtn = createButton("Omid's TP Forward", 0.3, Color3.fromRGB(100,255,100))
+local espBtn = createButton("Toggle ESP", 0.5, Color3.fromRGB(255,200,0))
+local destroyBtn = createButton("Destroy GUI", 0.7, Color3.fromRGB(255,50,50))
+
+-- Self-Tase Steal
+local function SelfTaseSteal()
+    local bv = Instance.new("BodyVelocity")
+    bv.Velocity = Vector3.new(0,250,0)
+    bv.MaxForce = Vector3.new(1e6,1e6,1e6)
+    bv.Parent = hrp
+    game:GetService("Debris"):AddItem(bv,0.5)
+    humanoid.PlatformStand = true
+    wait(0.2)
+    hrp.CFrame = hrp.CFrame + hrp.CFrame.LookVector * 5 -- move forward slightly after tase
+    humanoid.PlatformStand = false
+end
+
+-- TP Forward with Godmode
+local function TPForward()
+    humanoid.PlatformStand = true
+    humanoid.MaxHealth = math.huge
+    humanoid.Health = math.huge
+    local forward = hrp.CFrame.LookVector
+    for i = 1,50 do
+        local targetPos = hrp.Position + forward * i
+        local region = Region3.new(targetPos - Vector3.new(1,1,1), targetPos + Vector3.new(1,1,1))
+        local parts = Workspace:FindPartsInRegion3WithIgnoreList(region, {character}, 1)
+        if #parts == 0 then
+            hrp.CFrame = CFrame.new(targetPos)
+        else
+            hrp.CFrame = CFrame.new(hrp.Position + forward * 0.5)
+        end
+        task.wait(0.03)
+    end
+    humanoid.PlatformStand = false
+    humanoid.Health = humanoid.MaxHealth
+end
+
+-- ESP
+local espEnabled = false
+local espObjects = {}
+local function toggleESP()
+    espEnabled = not espEnabled
+    if espEnabled then
+        for _, obj in pairs(Workspace:GetDescendants()) do
+            if obj:IsA("BasePart") and (obj.Name == "Brainrot" or obj.Parent:IsA("Player")) then
+                local box = Instance.new("BoxHandleAdornment")
+                box.Adornee = obj
+                box.Size = obj.Size
+                box.Color3 = obj.Parent:IsA("Player") and Color3.fromRGB(0,255,0) or Color3.fromRGB(255,0,0)
+                box.AlwaysOnTop = true
+                box.ZIndex = 10
+                box.Parent = obj
+                table.insert(espObjects, box)
+            end
+        end
+    else
+        for _, box in pairs(espObjects) do
+            if box and box.Parent then box:Destroy() end
+        end
+        espObjects = {}
+    end
+end
+
+-- Button connections
+taserBtn.MouseButton1Click:Connect(SelfTaseSteal)
+tpForwardBtn.MouseButton1Click:Connect(TPForward)
+espBtn.MouseButton1Click:Connect(toggleESP)
+destroyBtn.MouseButton1Click:Connect(function()
+    screenGui:Destroy()
+end)
